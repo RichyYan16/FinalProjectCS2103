@@ -1,9 +1,8 @@
-package src.main.java;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
+
 import tech.tablesaw.api.Table;
 
 public class DataCleaning {    
