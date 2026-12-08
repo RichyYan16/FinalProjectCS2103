@@ -8,7 +8,7 @@ import tech.tablesaw.api.Table;
 public class DataCleaning {    
     public static void main(String[] args) throws IOException {
         Path input = Path.of("src/main/data");
-        Path output = Path.of("cleaned-data");
+        Path output = Path.of("src/main/cleaned-data");
 
         for (String folder : new String[]{"stocks", "etfs"}){
             try (Stream<Path> files = Files.walk(input.resolve(folder))){
@@ -32,10 +32,11 @@ public class DataCleaning {
         data = data.dropRowsWithMissingValues();
         data = data.dropWhere(
             data.numberColumn("High").isLessThan(data.numberColumn("Low"))
-            .or(data.numberColumn("Close").isLessThan(0))
-            .or(data.numberColumn("Open").isLessThan(0))
-        );
+            .or(data.numberColumn("Close").isLessThanOrEqualTo(0))
+            .or(data.numberColumn("Open").isLessThanOrEqualTo(0)));
+            
         data = data.dropDuplicateRows();
+        data = data.sortAscendingOn("Date");
         return data;
     }
 }
