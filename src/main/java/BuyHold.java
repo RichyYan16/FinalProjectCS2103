@@ -1,16 +1,31 @@
-public class BuyHold extends TradingStrategy{
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
+public class BuyHold extends TradingStrategy {
+    private boolean invested = false;
 
-    public String getStrategyName(){
+    @Override
+    public String getStrategyName() {
         return "Buy and Hold";
     }
-    public void stockSelection(){
-        
-    }
-    public double stockAllocation(){
-        return 0.0;
-    }
-    public void decision(){
 
+    @Override
+    public Map<String, Double> targetWeights(Map<String, List<PriceBar>> histories) {
+        Map<String, Double> weights = new HashMap<>();
+
+        // an empty map means no stock data, so we don't invest in anything
+        if (invested || histories.isEmpty()) {
+            return weights;
+        }
+
+        double w = 1.0 / histories.size();
+
+        for (String symbol : histories.keySet()) {
+            weights.put(symbol, w);
+        }
+        
+        invested = true;
+        return weights;
     }
 }
