@@ -1,6 +1,6 @@
 # Stock strategy backtester
 
-Spring Boot REST backend for importing historical stock prices and comparing trading strategies. Requires Java 17 or newer and Maven 3.6.3 or newer. There is no frontend yet.
+Spring Boot REST backend for importing historical stock prices and comparing trading strategies. Requires Java 17 or newer and Maven 3.6.3 or newer. 
 
 ## Run
 
