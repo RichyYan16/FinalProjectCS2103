@@ -1,5 +1,6 @@
 # Maven build output
 /target/
+/.tools/
 
 # Generated/cleaned data
 /src/main/cleaned-data/**/*.csv
