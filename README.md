@@ -1,0 +1,109 @@
+# Stock strategy backtester
+
+Spring Boot REST backend for importing historical stock prices and comparing trading strategies. Requires Java 17 or newer and Maven 3.6.3 or newer. There is no frontend yet.
+
+## Run
+
+```sh
+mvn test
+mvn spring-boot:run
+```
+
+The API runs at `http://localhost:8080`. Build an executable jar with `mvn package`, then run `java -jar target/final-project-1.0-SNAPSHOT.jar`.
+
+## Import historical prices
+
+Upload one CSV per symbol. The filename determines its symbol: `AAPL.csv` becomes `AAPL`. Required columns are `Date,Open,High,Low,Close,Volume` (case insensitive); extra columns such as `Adj Close` are accepted. Dates use `yyyy-MM-dd`, prices must be finite and positive, volume must be a nonnegative integer, and high/low must contain the open and close. Prices should use one consistent adjustment convention; splits and dividends are not adjusted by the backend.
+
+Rows are sorted by date and exact duplicates are removed. Conflicting duplicate dates, missing values, invalid prices, and malformed files reject the entire import, with an error message. Upload limits are 100 files, 20 MB per file, and 100 MB per request.
+
+```sh
+curl -F "files=@examples/synthetic/ALPHA.csv" -F "files=@examples/synthetic/BETA.csv" http://localhost:8080/api/datasets
+```
+
+The response contains an `id` and each symbol's row count and available dates. The example files contain generated prices for exercising the API, not real market data. The repository's original cleaned-data CSVs are Git LFS pointers until you run `git lfs pull`; pointer imports return a descriptive error.
+
+Datasets are stored in memory until deletion or application shutdown. No database or account setup is required.
+
+## Run a backtest
+
+Use the returned dataset ID:
+
+```sh
+curl -H "Content-Type: application/json" -d @backtest.json http://localhost:8080/api/backtests
+```
+
+Example `backtest.json`:
+
+```json
+{
+  "datasetId": "replace-with-imported-dataset-id",
+  "strategy": "MACHINE_LEARNING",
+  "symbols": ["ALPHA", "BETA"],
+  "trainingEndDate": "2024-03-10",
+  "startDate": "2024-03-11",
+  "endDate": "2024-04-29",
+  "initialCash": 10000,
+  "costRate": 0.001,
+  "maxHoldings": 2,
+  "regularization": 0.01,
+  "learningRate": 0.01,
+  "iterations": 2000
+}
+```
+
+`strategy` is `BUY_AND_HOLD`, `MOVING_AVERAGE`, or `MACHINE_LEARNING`. Omit `symbols` to select all imported symbols. Every selected symbol needs at least one price before the evaluation start and one within the evaluation period.
+
+Optional settings and defaults:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| initialCash | 10000 | Virtual starting cash |
+| costRate | 0.001 | Fee on traded notional on both purchases and sales |
+| shortWindow | 5 | Short moving-average window in price bars |
+| longWindow | 20 | Long moving-average window; must exceed shortWindow |
+| maxHoldings | 5 | Maximum positive-prediction ML holdings |
+| regularization | 0.01 | Ridge penalty, excluding the intercept |
+| learningRate | 0.01 | Gradient descent step size, at most 0.1 |
+| iterations | 2000 | Gradient descent iterations, at most 10000 |
+
+ML requires `trainingEndDate < startDate` and at least 30 training examples after the 20-bar feature lookback. Training work is limited to 100 million sample-iterations per request. Other strategies do not require training settings.
+
+The response contains `result` and `buyAndHold`, evaluated over the same dates with the same cash and transaction cost. Both include:
+
+- `dates` and `values`: aligned portfolio series for a future chart
+- `trades`: execution date, symbol, side, fractional shares, fill price, and fee
+- `initialCash`, `finalValue`, `totalReturn`, and `maxDrawdown`
+- `totalFees`, final `cash`, and `holdings`
+
+Returns and drawdowns are fractions: `0.1` means 10%. Costs on the first evaluation day count toward returns and drawdown. Open positions are marked at the last available close, without forced liquidation at the end.
+
+## Simulation rules
+
+Strategies see only completed historical bars. Signals formed after a close execute at the next available opening price for that symbol. A symbol without a bar cannot trade on that date; its existing holding retains its last close for valuation. Unfilled orders stay queued until an opening price is available, or a newer strategy target replaces them. The manually implemented `LinkedQueue<T>` stores pending orders.
+
+Portfolios are long-only and use fractional shares. Sales execute before purchases; purchases are scaled to available cash after fees. There is no leverage, slippage, interest, dividend cash flow, or short selling.
+
+Buy and hold allocates equally once, using history before the evaluation start, and retains those shares. The moving-average strategy holds equal weights in symbols whose short average exceeds their long average, otherwise holding cash. It updates targets after each close.
+
+The ML strategy trains once on earlier data, then keeps the model fixed during evaluation. Each example predicts the next close-to-close return from 1-, 5-, and 20-bar returns, price relative to the 20-bar average, and 20-return sample volatility. Both the feature bar and the target bar must be on or before the training cutoff. Standardization statistics are fitted only on training examples. Ridge regression minimizes mean squared error plus an L2 penalty using batch gradient descent. A manual binary max-heap ranks positive predictions; selected stocks receive weights proportional to inverse historical volatility, with a small volatility floor.
+
+## Endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | /api/health | Application health |
+| GET | /api/strategies | Accepted strategy identifiers |
+| POST | /api/datasets | Multipart import using repeated `files` fields |
+| GET | /api/datasets | List imported datasets |
+| GET | /api/datasets/{id} | Dataset metadata |
+| DELETE | /api/datasets/{id} | Delete a dataset |
+| POST | /api/backtests | Run a strategy and buy-and-hold comparison |
+
+Validation errors return HTTP 400 with a Problem Detail JSON body. Missing datasets return 404 and oversized uploads return 413.
+
+## Tests
+
+JUnit covers queue order and iteration, heap ranking, indicator arithmetic, synthetic regression and regularization, CSV validation and deduplication, fees and cash constraints, next-open execution, first-day performance, future-data isolation, and multipart/API workflows for all three strategies.
+
+Sources are in the `cs2103` package. `DataCleaning` and `DataSampler` remain available as standalone utilities; API imports validate incoming data directly and do not depend on a local cleaned-data directory.
