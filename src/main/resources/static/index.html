@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backtester</title>
+<style>
+  :root { --bg:#f6f5f1; --ink:#2b2b2b; --mute:#7a7a72; --line:#dcdad2; --accent:#3d5a6c; --base:#a3a196; --err:#9a4a3c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:40px 20px 80px; }
+  h1 { font-size:20px; font-weight:600; margin:0 0 4px; }
+  h2 { font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:36px 0 10px; }
+  p.sub { margin:0; color:var(--mute); }
+  section { border-top:1px solid var(--line); }
+  label { display:block; font-size:13px; color:var(--mute); margin-bottom:3px; }
+  input, select, button { font:inherit; color:inherit; }
+  input[type=text], input[type=number], input[type=date], select {
+    width:100%; padding:6px 8px; background:#fff; border:1px solid var(--line); border-radius:3px; }
+  input:focus, select:focus { outline:1px solid var(--accent); border-color:var(--accent); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button { padding:7px 16px; background:var(--accent); color:#fff; border:0; border-radius:3px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.plain { background:none; color:var(--accent); border:1px solid var(--line); }
+  details { margin-top:14px; }
+  summary { cursor:pointer; color:var(--mute); font-size:13px; }
+  .msg { margin-top:10px; font-size:14px; color:var(--mute); }
+  .msg.err { color:var(--err); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  th { font-weight:500; color:var(--mute); }
+  .legend { display:flex; gap:16px; font-size:13px; color:var(--mute); margin:18px 0 4px; }
+  .legend i { display:inline-block; width:14px; height:2px; vertical-align:middle; margin-right:6px; }
+  svg { width:100%; height:auto; display:block; }
+  .hidden { display:none; }
+  .scroll { max-height:300px; overflow:auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Backtester</h1>
+  <p class="sub">Upload price CSVs, pick a strategy, compare it to buy and hold.</p>
+
+  <h2>Data</h2>
+  <section>
+    <div class="row" style="margin-top:14px">
+      <input type="file" id="files" accept=".csv" multiple>
+      <button id="upload" class="plain">Upload</button>
+    </div>
+    <div class="msg">CSV columns: Date, Open, High, Low, Close, Volume. The filename becomes the symbol.</div>
+    <div style="margin-top:14px">
+      <label for="dataset">Dataset</label>
+      <select id="dataset"></select>
+    </div>
+    <div class="msg" id="datasetInfo"></div>
+  </section>
+
+  <h2>Strategy</h2>
+  <section>
+    <div class="grid" style="margin-top:14px">
+      <div><label for="strategy">Strategy</label>
+        <select id="strategy">
+          <option value="BUY_AND_HOLD">Buy and hold</option>
+          <option value="MOVING_AVERAGE">Moving average</option>
+          <option value="MACHINE_LEARNING">Machine learning (ridge)</option>
+        </select></div>
+      <div><label for="startDate">Start date</label><input type="date" id="startDate"></div>
+      <div><label for="endDate">End date</label><input type="date" id="endDate"></div>
+      <div id="trainWrap" class="hidden"><label for="trainingEndDate">Training ends</label><input type="date" id="trainingEndDate"></div>
+    </div>
+    <details>
+      <summary>More options</summary>
+      <div class="grid" style="margin-top:12px">
+        <div><label for="symbols">Symbols (comma separated, blank = all)</label><input type="text" id="symbols"></div>
+        <div><label for="initialCash">Initial cash</label><input type="number" id="initialCash" placeholder="10000"></div>
+        <div><label for="costRate">Cost rate</label><input type="number" id="costRate" step="any" placeholder="0.001"></div>
+        <div class="ma"><label for="shortWindow">Short window</label><input type="number" id="shortWindow" placeholder="5"></div>
+        <div class="ma"><label for="longWindow">Long window</label><input type="number" id="longWindow" placeholder="20"></div>
+        <div class="ml"><label for="maxHoldings">Max holdings</label><input type="number" id="maxHoldings" placeholder="5"></div>
+        <div class="ml"><label for="regularization">Regularization</label><input type="number" id="regularization" step="any" placeholder="0.01"></div>
+        <div class="ml"><label for="learningRate">Learning rate</label><input type="number" id="learningRate" step="any" placeholder="0.01"></div>
+        <div class="ml"><label for="iterations">Iterations</label><input type="number" id="iterations" placeholder="2000"></div>
+      </div>
+    </details>
+    <div class="row" style="margin-top:18px">
+      <button id="run">Run backtest</button>
+    </div>
+    <div class="msg" id="status"></div>
+  </section>
+
+  <div id="results" class="hidden">
+    <h2>Results</h2>
+    <section>
+      <div class="legend">
+        <span><i id="lg1"></i><span id="lg1t"></span></span>
+        <span><i id="lg2"></i>Buy and hold</span>
+      </div>
+      <div id="chart"></div>
+      <table style="margin-top:16px">
+        <thead><tr><th></th><th id="th1"></th><th>Buy and hold</th></tr></thead>
+        <tbody id="metrics"></tbody>
+      </table>
+      <div class="msg" id="meta"></div>
+      <details>
+        <summary id="tradesSummary">Trades</summary>
+        <div class="scroll"><table>
+          <thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Shares</th><th>Price</th><th>Fee</th></tr></thead>
+          <tbody id="trades"></tbody>
+        </table></div>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const COL1 = "#3d5a6c", COL2 = "#a3a196";
+const money = n => n.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+const pct = n => (n * 100).toFixed(2) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function say(el, text, err) { el.textContent = text; el.className = "msg" + (err ? " err" : ""); }
+
+async function api(path, opts) {
+  const res = await fetch("/api" + path, opts);
+  if (res.status === 204) return null;
+  let body = null;
+  try { body = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error((body && (body.detail || body.title)) || ("Request failed (" + res.status + ")"));
+  return body;
+}
+
+let datasets = [];
+function renderDatasets(selectId) {
+  const sel = $("dataset");
+  sel.innerHTML = datasets.length ? "" : "<option value=''>No datasets yet</option>";
+  datasets.forEach(d => {
+    const o = document.createElement("option");
+    o.value = d.id;
+    o.textContent = d.assets.map(a => a.symbol).join(", ") || d.id;
+    sel.appendChild(o);
+  });
+  if (selectId) sel.value = selectId;
+  showInfo();
+}
+function showInfo() {
+  const d = datasets.find(x => x.id === $("dataset").value);
+  if (!d) return say($("datasetInfo"), "");
+  say($("datasetInfo"), d.assets.map(a => `${a.symbol}: ${a.rows} rows, ${a.startDate} to ${a.endDate}`).join("  |  "));
+}
+
+async function loadDatasets() {
+  try { datasets = await api("/datasets"); renderDatasets(); }
+  catch (e) { say($("datasetInfo"), e.message, true); }
+}
+
+$("upload").onclick = async () => {
+  const files = $("files").files;
+  if (!files.length) return say($("datasetInfo"), "Choose one or more CSV files first.", true);
+  const form = new FormData();
+  for (const f of files) form.append("files", f);
+  $("upload").disabled = true;
+  say($("datasetInfo"), "Uploading...");
+  try {
+    const summary = await api("/datasets", { method: "POST", body: form });
+    datasets.push(summary);
+    renderDatasets(summary.id);
+    $("files").value = "";
+  } catch (e) { say($("datasetInfo"), e.message, true); }
+  $("upload").disabled = false;
+};
+$("dataset").onchange = showInfo;
+
+function syncStrategy() {
+  const s = $("strategy").value;
+  $("trainWrap").classList.toggle("hidden", s !== "MACHINE_LEARNING");
+  document.querySelectorAll(".ma").forEach(e => e.classList.toggle("hidden", s !== "MOVING_AVERAGE"));
+  document.querySelectorAll(".ml").forEach(e => e.classList.toggle("hidden", s !== "MACHINE_LEARNING"));
+}
+$("strategy").onchange = syncStrategy;
+syncStrategy();
+
+function buildRequest() {
+  const num = id => $(id).value === "" ? null : Number($(id).value);
+  const symbols = $("symbols").value.split(",").map(s => s.trim()).filter(Boolean);
+  const req = {
+    datasetId: $("dataset").value,
+    strategy: $("strategy").value,
+    startDate: $("startDate").value,
+    endDate: $("endDate").value,
+    symbols: symbols.length ? symbols : null,
+    initialCash: num("initialCash"),
+    costRate: num("costRate")
+  };
+  if (req.strategy === "MOVING_AVERAGE") { req.shortWindow = num("shortWindow"); req.longWindow = num("longWindow"); }
+  if (req.strategy === "MACHINE_LEARNING") {
+    req.trainingEndDate = $("trainingEndDate").value || null;
+    ["maxHoldings","regularization","learningRate","iterations"].forEach(k => req[k] = num(k));
+  }
+  return req;
+}
+
+$("run").onclick = async () => {
+  const req = buildRequest();
+  if (!req.datasetId) return say($("status"), "Upload or select a dataset.", true);
+  if (!req.startDate || !req.endDate) return say($("status"), "Set a start and end date.", true);
+  $("run").disabled = true;
+  say($("status"), "Running...");
+  try {
+    const out = await api("/backtests", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(req)
+    });
+    say($("status"), "");
+    render(out);
+  } catch (e) { say($("status"), e.message, true); }
+  $("run").disabled = false;
+};
+
+function chart(a, b) {
+  const W = 720, H = 260, L = 64, R = 10, T = 10, B = 26;
+  const all = a.values.concat(b.values);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
+  const x = (i, n) => L + (n > 1 ? i / (n - 1) : 0) * (W - L - R);
+  const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const line = (r, c) => `<polyline fill="none" stroke="${c}" stroke-width="1.6" points="${
+    r.values.map((v, i) => x(i, r.values.length).toFixed(1) + "," + y(v).toFixed(1)).join(" ")}"/>`;
+  let grid = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + (hi - lo) * k / 4, yy = y(v).toFixed(1);
+    grid += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#dcdad2" stroke-width="1"/>` +
+            `<text x="${L - 8}" y="${+yy + 4}" text-anchor="end" font-size="11" fill="#7a7a72">${Math.round(v).toLocaleString()}</text>`;
+  }
+  const d = a.dates;
+  const labels = `<text x="${L}" y="${H - 6}" font-size="11" fill="#7a7a72">${d[0]}</text>` +
+    `<text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="11" fill="#7a7a72">${d[d.length - 1]}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Portfolio value over time">${grid}${line(b, COL2)}${line(a, COL1)}${labels}</svg>`;
+}
+
+function render(out) {
+  const a = out.result, b = out.buyAndHold;
+  $("results").classList.remove("hidden");
+  $("lg1").style.background = COL1; $("lg2").style.background = COL2;
+  $("lg1t").textContent = out.strategy; $("th1").textContent = out.strategy;
+  $("chart").innerHTML = chart(a, b);
+  const rows = [
+    ["Final value", r => money(r.finalValue)],
+    ["Total return", r => pct(r.totalReturn)],
+    ["Max drawdown", r => pct(r.maxDrawdown)],
+    ["Fees paid", r => money(r.totalFees)],
+    ["Trades", r => r.trades.length]
+  ];
+  $("metrics").innerHTML = rows.map(([n, f]) => `<tr><td>${n}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join("");
+  const parts = [`${out.startDate} to ${out.endDate}`];
+  if (out.trainingEndDate) parts.push(`trained through ${out.trainingEndDate} on ${out.trainingSamples} samples`);
+  say($("meta"), parts.join(", "));
+  const shown = a.trades.slice(0, 500);
+  $("tradesSummary").textContent = `Trades (${a.trades.length}${a.trades.length > shown.length ? ", first 500 shown" : ""})`;
+  $("trades").innerHTML = shown.map(t =>
+    `<tr><td>${esc(t.date ?? "")}</td><td>${esc(t.symbol)}</td><td>${esc(t.side)}</td><td>${t.shares.toFixed(4)}</td><td>${money(t.price)}</td><td>${money(t.fee)}</td></tr>`).join("");
+}
+
+loadDatasets();
+</script>
+</body>
+</html>
