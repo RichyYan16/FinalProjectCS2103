@@ -11,6 +11,14 @@ mvn spring-boot:run
 
 The API runs at `http://localhost:8080`. Build an executable jar with `mvn package`, then run `java -jar target/final-project-1.0-SNAPSHOT.jar`.
 
+## Deploy to Vercel
+
+This repository includes a root `Dockerfile` for Vercel's beta [Container Runtime](https://vercel.com/docs/functions/runtimes/container). In Vercel, import the repository with the **repository root** as the Root Directory, select the **Container** framework if it is not detected automatically, and deploy. The container builds the Spring Boot JAR and listens on Vercel's `PORT`. When using the CLI with an existing project, select the Container framework with `vercel project update --framework container --yes`, then deploy with `vercel`.
+
+After deployment, check `https://<your-deployment>/api/health`; it should return `{"status":"UP"}`. Open `https://<your-deployment>/` for the interface. A Vercel 404 usually means the project is not using the repository root or Container framework; confirm both in the Vercel project settings and redeploy.
+
+**Important:** Vercel's Container Runtime is in beta, and this app keeps uploaded datasets only in process memory. Vercel may route consecutive requests to different instances or stop an instance, so an uploaded dataset may not be available to a later backtest. This setup is suitable for checking that the app starts, but reliable public use needs persistent/shared dataset storage (or a single persistent Java host). Vercel's request and execution limits also apply.
+
 ## Deploy to a web server
 
 The backend and browser interface are served by the same Spring Boot process. For a basic deployment, use a Linux virtual machine or managed Java host with Java 17 installed:
