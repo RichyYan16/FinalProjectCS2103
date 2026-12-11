@@ -7,14 +7,31 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.springframework.stereotype.Service;
 
+/** Selects data, trains the requested strategy, and runs its buy-and-hold comparison. */
 @Service
 public final class BacktestService {
+    /**
+     * Results of a strategy run and its buy-and-hold baseline.
+     *
+     * @param strategy display name of the selected strategy
+     * @param startDate first evaluation date
+     * @param endDate last evaluation date
+     * @param trainingEndDate training cutoff, when applicable
+     * @param trainingSamples number of model training samples
+     * @param result selected strategy result
+     * @param buyAndHold buy-and-hold baseline result
+     */
     public record Comparison(String strategy, LocalDate startDate, LocalDate endDate,
                              LocalDate trainingEndDate, int trainingSamples,
                              BacktestResult result, BacktestResult buyAndHold) { }
+
+    /** Provides access to uploaded price datasets. */
     private final DatasetStore datasets;
+
+    /** Creates the service with its dataset store. */
     public BacktestService(DatasetStore datasets) { this.datasets = datasets; }
 
+    /** Validates the request and runs the selected strategy and baseline. */
     public Comparison run(BacktestRequest request) {
         if (request.startDate().isAfter(request.endDate())) throw new IllegalArgumentException("Start date must not follow end date.");
         Map<String, List<PriceBar>> available = datasets.get(request.datasetId()).prices();
@@ -71,6 +88,10 @@ public final class BacktestService {
             request.strategy() == BacktestRequest.Strategy.MACHINE_LEARNING ? request.trainingEndDate() : null,
             trainingSamples, result, baseline);
     }
+
+    /** Returns an integer setting or its default when absent. */
     private int or(Integer value, int fallback) { return value == null ? fallback : value; }
+
+    /** Returns a decimal setting or its default when absent. */
     private double or(Double value, double fallback) { return value == null ? fallback : value; }
 }

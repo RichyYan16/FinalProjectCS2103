@@ -4,9 +4,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+/** Invests equally across available symbols once and keeps those positions. */
 public class BuyHold extends TradingStrategy {
+    /** Tracks whether the initial allocation has been made. */
     private boolean invested;
+
+    /** Returns the strategy's display name. */
     public String getStrategyName() { return "Buy and Hold"; }
+
+    /** Allocates equally across symbols on the first nonempty history. */
     public Map<String, Double> targetWeights(Map<String, List<PriceBar>> histories) {
         if (invested || histories.isEmpty()) return null;
         Map<String, Double> weights = new TreeMap<>();

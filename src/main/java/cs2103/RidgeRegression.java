@@ -1,16 +1,26 @@
 package cs2103;
 
+/** Standardized ridge regression trained with batch gradient descent. */
 public final class RidgeRegression implements PredictionModel {
+    /** L2 penalty applied to model weights. */
     private final double regularization;
+    /** Gradient-descent step size. */
     private final double learningRate;
+    /** Number of gradient-descent steps. */
     private final int iterations;
+    /** Per-feature training means used for standardization. */
     private double[] means;
+    /** Per-feature training scales used for standardization. */
     private double[] scales;
+    /** Fitted coefficients for the standardized features. */
     private double[] weights;
+    /** Fitted intercept. */
     private double intercept;
 
+    /** Creates a model with the default regularization, step size, and iteration count. */
     public RidgeRegression() { this(0.01, 0.01, 2000); }
 
+    /** Creates a model with the supplied training settings. */
     public RidgeRegression(double regularization, double learningRate, int iterations) {
         if (!Double.isFinite(regularization) || regularization < 0 || !Double.isFinite(learningRate)
                 || learningRate <= 0 || learningRate > 0.1 || iterations < 1)
@@ -20,6 +30,7 @@ public final class RidgeRegression implements PredictionModel {
         this.iterations = iterations;
     }
 
+    /** Fits standardized ridge-regression weights to the supplied training data. */
     @Override
     public void train(double[][] features, double[] targets) {
         if (features.length == 0 || features.length != targets.length || features[0].length == 0)
@@ -64,6 +75,7 @@ public final class RidgeRegression implements PredictionModel {
         intercept = bias;
     }
 
+    /** Predicts a target value using the fitted model. */
     @Override
     public double predict(double[] features) {
         if (weights == null) throw new IllegalStateException("Train the model before predicting.");
@@ -74,6 +86,7 @@ public final class RidgeRegression implements PredictionModel {
         return result;
     }
 
+    /** Checks that a feature row has the expected size and finite values. */
     private void validate(double[] row, int dimensions) {
         if (row == null || row.length != dimensions) throw new IllegalArgumentException("Feature dimensions do not match.");
         for (double value : row)

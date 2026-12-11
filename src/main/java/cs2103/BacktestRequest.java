@@ -5,6 +5,24 @@ import java.util.List;
 import java.util.UUID;
 import jakarta.validation.constraints.*;
 
+/**
+ * Validated parameters for a backtest API request.
+ *
+ * @param datasetId identifier of the uploaded dataset
+ * @param strategy strategy to evaluate
+ * @param symbols symbols to include, or {@code null} to include all
+ * @param startDate first evaluation date
+ * @param endDate last evaluation date
+ * @param trainingEndDate final training date for machine learning
+ * @param initialCash starting portfolio cash
+ * @param costRate transaction fee rate
+ * @param maxHoldings maximum ML positions
+ * @param shortWindow short moving-average window
+ * @param longWindow long moving-average window
+ * @param regularization ridge penalty
+ * @param learningRate gradient-descent learning rate
+ * @param iterations number of gradient-descent iterations
+ */
 public record BacktestRequest(
     @NotNull UUID datasetId,
     @NotNull Strategy strategy,
@@ -20,5 +38,6 @@ public record BacktestRequest(
     @DecimalMin("0") @DecimalMax("100") Double regularization,
     @DecimalMin(value = "0", inclusive = false) @DecimalMax("0.1") Double learningRate,
     @Min(1) @Max(10000) Integer iterations) {
+    /** Strategies available to a backtest request. */
     public enum Strategy { BUY_AND_HOLD, MOVING_AVERAGE, MACHINE_LEARNING }
 }
