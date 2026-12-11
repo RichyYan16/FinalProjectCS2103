@@ -4,23 +4,41 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+/** Ranks positive model predictions and weights selected assets by inverse volatility. */
 public final class MachineLearningStrategy extends TradingStrategy {
+    /**
+     * Candidate symbol and the prediction and volatility used to rank and weight it.
+     *
+     * @param symbol asset symbol
+     * @param prediction predicted return
+     * @param volatility historical return volatility
+     */
     private record Candidate(String symbol, double prediction, double volatility) implements Comparable<Candidate> {
+        /** Orders candidates by prediction, then by symbol for deterministic ties. */
         public int compareTo(Candidate other) {
             int result = Double.compare(prediction, other.prediction);
             return result == 0 ? other.symbol.compareTo(symbol) : result;
         }
     }
+
+    /** Trained model used to estimate future returns. */
     private final PredictionModel model;
+    /** Maximum number of positive-prediction symbols to hold. */
     private final int maxHoldings;
+    /** Extracts model features from price histories. */
     private final FeatureExtractor extractor = new FeatureExtractor();
 
+    /** Creates the strategy with a trained model and a positive holdings limit. */
     public MachineLearningStrategy(PredictionModel model, int maxHoldings) {
         if (maxHoldings < 1) throw new IllegalArgumentException("Maximum holdings must be positive.");
         this.model = java.util.Objects.requireNonNull(model);
         this.maxHoldings = maxHoldings;
     }
+
+    /** Returns the strategy's display name. */
     public String getStrategyName() { return "Machine Learning"; }
+
+    /** Selects the highest positive predictions and normalizes inverse-volatility weights. */
     public Map<String, Double> targetWeights(Map<String, List<PriceBar>> histories) {
         MaxHeap<Candidate> heap = new MaxHeap<>();
         histories.forEach((symbol, bars) -> {

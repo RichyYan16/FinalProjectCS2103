@@ -11,6 +11,24 @@ mvn spring-boot:run
 
 The API runs at `http://localhost:8080`. Build an executable jar with `mvn package`, then run `java -jar target/final-project-1.0-SNAPSHOT.jar`.
 
+## Deploy to a web server
+
+The backend and browser interface are served by the same Spring Boot process. For a basic deployment, use a Linux virtual machine or managed Java host with Java 17 installed:
+
+1. Push this repository to a Git host the server can access, then clone it on the server. If you need the repository's original cleaned-data CSVs, install Git LFS and run `git lfs pull`; those files are not needed to run the app because users can upload CSVs.
+2. Install Maven 3.6.3 or newer and build the executable JAR from the repository root:
+   ```sh
+   mvn clean package
+   ```
+3. Start the app, keeping it running under the host's process manager:
+   ```sh
+   java -jar target/final-project-1.0-SNAPSHOT.jar
+   ```
+   Spring Boot listens on port 8080 by default. If the host assigns a different listening port, set the `SERVER_PORT` environment variable to that port. Check `http://<server-address>:8080/api/health` (or the configured port) for `{"status":"UP"}` and open `http://<server-address>:8080/` for the interface.
+4. For a public site, put a reverse proxy such as Nginx or the hosting provider's HTTPS proxy in front of port 8080, configure a domain and TLS certificate, and allow inbound web traffic only through that proxy. Do not expose the Java port directly to the public internet when a proxy is available.
+
+Datasets are held only in application memory: they disappear when the process restarts and are not shared across multiple app instances. Use a single instance for this basic deployment. The API has no authentication or access control, so do not expose it publicly with sensitive data; add authentication and persistent storage before using it as a production service. Configure the host's memory and request timeouts for the CSV upload limits documented above.
+
 ## Import historical prices
 
 Upload one CSV per symbol. The filename determines its symbol: `AAPL.csv` becomes `AAPL`. Required columns are `Date,Open,High,Low,Close,Volume` (case insensitive); extra columns such as `Adj Close` are accepted. Dates use `yyyy-MM-dd`, prices must be finite and positive, volume must be a nonnegative integer, and high/low must contain the open and close. Prices should use one consistent adjustment convention; splits and dividends are not adjusted by the backend.

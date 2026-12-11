@@ -13,17 +13,23 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import tech.tablesaw.api.Table;
 
+/** Selects a random sample of CSV tables from a cleaned-data directory. */
 public final class DataSampler {
+    /** Default folder searched for cleaned CSV data. */
     private static final Path DEFAULT_INPUT_DIRECTORY = Path.of("src/main/cleaned-data");
+    /** Number of files selected by the convenience sampling method. */
     private static final int DEFAULT_SAMPLE_SIZE = 10;
 
+    /** Prevents construction of this utility class. */
     private DataSampler() {
     }
 
+    /** Samples ten CSV files from the default cleaned-data directory. */
     public static List<Table> sampleTenCsvs() throws IOException {
         return sampleCsvs(DEFAULT_INPUT_DIRECTORY, DEFAULT_SAMPLE_SIZE);
     }
 
+    /** Loads a random sample of CSV tables from the given directory. */
     public static List<Table> sampleCsvs(Path inputDirectory, int sampleSize) throws IOException {
         if (sampleSize <= 0) {
             throw new IllegalArgumentException("The sample size must be greater than zero.");
@@ -61,6 +67,7 @@ public final class DataSampler {
         return sampledTables;
     }
 
+    /** Rejects a Git LFS pointer that has not been replaced by its data file. */
     private static void rejectGitLfsPointer(Path csvFile) throws IOException {
         try (BufferedReader reader = Files.newBufferedReader(csvFile, StandardCharsets.UTF_8)) {
             if ("version https://git-lfs.github.com/spec/v1".equals(reader.readLine())) {
