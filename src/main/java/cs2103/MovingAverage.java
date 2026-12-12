@@ -4,17 +4,30 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Holds equal-weight positions when a symbol's short average exceeds its long average. */
+/**
+ * Holds equal-weight positions when a symbol's short average exceeds its long average.
+ */
 public final class MovingAverage extends TradingStrategy {
-    /** Number of bars used by the short moving average. */
+    /**
+     * Number of bars used by the short moving average.
+     */
     private final int shortWindow;
-    /** Number of bars used by the long moving average. */
+    /**
+     * Number of bars used by the long moving average.
+     */
     private final int longWindow;
 
-    /** Creates the strategy with five-bar and twenty-bar windows. */
+    /**
+     * Creates the strategy with five-bar and twenty-bar windows.
+     */
     public MovingAverage() { this(5, 20); }
 
-    /** Creates the strategy with validated short and long windows. */
+    /**
+     * Creates the strategy with validated short and long windows.
+     *
+     * @param shortWindow the short window value.
+     * @param longWindow the long window value.
+     */
     public MovingAverage(int shortWindow, int longWindow) {
         if (shortWindow < 1 || longWindow <= shortWindow)
             throw new IllegalArgumentException("Moving-average windows must satisfy 0 < short < long.");
@@ -22,10 +35,16 @@ public final class MovingAverage extends TradingStrategy {
         this.longWindow = longWindow;
     }
 
-    /** Returns the strategy's display name. */
+    /**
+     * Returns the strategy's display name.
+     */
     public String getStrategyName() { return "Moving Average"; }
 
-    /** Assigns equal weights to symbols with a rising short-versus-long average. */
+    /**
+     * Assigns equal weights to symbols with a rising short-versus-long average.
+     *
+     * @param histories the histories value.
+     */
     public Map<String, Double> targetWeights(Map<String, List<PriceBar>> histories) {
         Map<String, Double> weights = new TreeMap<>();
         histories.forEach((symbol, bars) -> {

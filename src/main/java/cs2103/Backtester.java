@@ -8,11 +8,17 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-/** Simulates strategy orders against historical prices and records portfolio performance. */
+/**
+ * Simulates strategy orders against historical prices and records portfolio performance.
+ */
 public final class Backtester {
-    /** Default starting cash for backtests. */
+    /**
+     * Default starting cash for backtests.
+     */
     public static final double DEFAULT_CASH = 10000;
-    /** Default transaction fee rate for backtests. */
+    /**
+     * Default transaction fee rate for backtests.
+     */
     public static final double DEFAULT_COST = 0.001;
 
     /**
@@ -23,18 +29,39 @@ public final class Backtester {
      */
     private record PendingOrder(Map<String, Double> weights, java.util.Set<String> remaining) { }
 
-    /** Runs a strategy with the default cash and transaction fee. */
+    /**
+     * Runs a strategy with the default cash and transaction fee.
+     *
+     * @param strategy the strategy value.
+     * @param data the data value.
+     */
     public BacktestResult run(TradingStrategy strategy, Map<String, List<PriceBar>> data) {
         return run(strategy, data, DEFAULT_CASH, DEFAULT_COST);
     }
 
-    /** Runs a strategy over all dates using the supplied cash and transaction fee. */
+    /**
+     * Runs a strategy over all dates using the supplied cash and transaction fee.
+     *
+     * @param strategy the strategy value.
+     * @param data the data value.
+     * @param initialCash the initial cash value.
+     * @param costRate the cost rate value.
+     */
     public BacktestResult run(TradingStrategy strategy, Map<String, List<PriceBar>> data,
                               double initialCash, double costRate) {
         return run(strategy, data, initialCash, costRate, LocalDate.MIN, LocalDate.MAX);
     }
 
-    /** Runs a strategy over the inclusive evaluation date range. */
+    /**
+     * Runs a strategy over the inclusive evaluation date range.
+     *
+     * @param strategy the strategy value.
+     * @param data the data value.
+     * @param initialCash the initial cash value.
+     * @param costRate the cost rate value.
+     * @param start the start value.
+     * @param end the end value.
+     */
     public BacktestResult run(TradingStrategy strategy, Map<String, List<PriceBar>> data,
                               double initialCash, double costRate, LocalDate start, LocalDate end) {
         if (strategy == null || data.isEmpty() || start == null || end == null || start.isAfter(end))
@@ -103,7 +130,14 @@ public final class Backtester {
         return new BacktestResult(dates, values, initialCash, portfolio.getTrades(), portfolio.getHoldings(), portfolio.getCash());
     }
 
-    /** Replaces pending targets when the strategy produces a new target allocation. */
+    /**
+     * Replaces pending targets when the strategy produces a new target allocation.
+     *
+     * @param strategy the strategy value.
+     * @param histories the histories value.
+     * @param pending the pending value.
+     * @param portfolio the portfolio value.
+     */
     private void enqueue(TradingStrategy strategy, Map<String, List<PriceBar>> histories,
                          LinkedQueue<PendingOrder> pending, Portfolio portfolio) {
         Map<String, Double> weights = strategy.targetWeights(Collections.unmodifiableMap(histories));

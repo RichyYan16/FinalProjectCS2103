@@ -22,6 +22,12 @@ import jakarta.validation.constraints.*;
  * @param regularization ridge penalty
  * @param learningRate gradient-descent learning rate
  * @param iterations number of gradient-descent iterations
+ * @param min the min value.
+ * @param max the max value.
+ * @param value the value value.
+ * @param inclusive the inclusive value.
+ * @param value the value value.
+ * @param inclusive the inclusive value.
  */
 public record BacktestRequest(
     @NotNull UUID datasetId,
@@ -38,6 +44,8 @@ public record BacktestRequest(
     @DecimalMin("0") @DecimalMax("100") Double regularization,
     @DecimalMin(value = "0", inclusive = false) @DecimalMax("0.1") Double learningRate,
     @Min(1) @Max(10000) Integer iterations) {
-    /** Strategies available to a backtest request. */
+    /**
+     * Strategies available to a backtest request.
+     */
     public enum Strategy { BUY_AND_HOLD, MOVING_AVERAGE, MACHINE_LEARNING }
 }

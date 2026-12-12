@@ -7,9 +7,15 @@ import java.util.stream.Stream;
 
 import tech.tablesaw.api.Table;
 
-/** Cleans source stock and ETF CSV files into the cleaned-data directory. */
+/**
+ * Cleans source stock and ETF CSV files into the cleaned-data directory.
+ */
 public class DataCleaning {    
-    /** Cleans CSV files in the source folders and writes them to cleaned-data. */
+    /**
+     * Cleans CSV files in the source folders and writes them to cleaned-data.
+     *
+     * @param args the args value.
+     */
     public static void main(String[] args) throws IOException {
         Path input = Path.of("src/main/data");
         Path output = Path.of("src/main/cleaned-data");
@@ -32,7 +38,11 @@ public class DataCleaning {
         }
     }
 
-    /** Removes incomplete, invalid, and duplicate rows, then sorts by date. */
+    /**
+     * Removes incomplete, invalid, and duplicate rows, then sorts by date.
+     *
+     * @param data the data value.
+     */
     public static Table dataCleaning(Table data){
         data = data.dropRowsWithMissingValues();
         data = data.dropWhere(
