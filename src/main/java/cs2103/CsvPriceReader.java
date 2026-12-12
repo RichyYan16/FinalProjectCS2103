@@ -11,9 +11,15 @@ import java.util.TreeMap;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 
-/** Parses and validates historical OHLCV prices from a CSV reader. */
+/**
+ * Parses and validates historical OHLCV prices from a CSV reader.
+ */
 public final class CsvPriceReader {
-    /** Reads sorted price bars, rejecting invalid or conflicting rows. */
+    /**
+     * Reads sorted price bars, rejecting invalid or conflicting rows.
+     *
+     * @param input the input value.
+     */
     public List<PriceBar> read(Reader input) throws IOException {
         BufferedReader reader = new BufferedReader(input);
         reader.mark(1);
@@ -53,7 +59,12 @@ public final class CsvPriceReader {
         return List.copyOf(bars.values());
     }
 
-    /** Checks whether two bars contain identical OHLCV values. */
+    /**
+     * Checks whether two bars contain identical OHLCV values.
+     *
+     * @param a the a value.
+     * @param b the b value.
+     */
     private boolean same(PriceBar a, PriceBar b) {
         return a.getOpen() == b.getOpen() && a.getHigh() == b.getHigh() && a.getLow() == b.getLow()
             && a.getClose() == b.getClose() && a.getVolume() == b.getVolume();

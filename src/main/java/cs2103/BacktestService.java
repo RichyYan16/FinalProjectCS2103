@@ -7,7 +7,9 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.springframework.stereotype.Service;
 
-/** Selects data, trains the requested strategy, and runs its buy-and-hold comparison. */
+/**
+ * Selects data, trains the requested strategy, and runs its buy-and-hold comparison.
+ */
 @Service
 public final class BacktestService {
     /**
@@ -25,13 +27,23 @@ public final class BacktestService {
                              LocalDate trainingEndDate, int trainingSamples,
                              BacktestResult result, BacktestResult buyAndHold) { }
 
-    /** Provides access to uploaded price datasets. */
+    /**
+     * Provides access to uploaded price datasets.
+     */
     private final DatasetStore datasets;
 
-    /** Creates the service with its dataset store. */
+    /**
+     * Creates the service with its dataset store.
+     *
+     * @param datasets the datasets value.
+     */
     public BacktestService(DatasetStore datasets) { this.datasets = datasets; }
 
-    /** Validates the request and runs the selected strategy and baseline. */
+    /**
+     * Validates the request and runs the selected strategy and baseline.
+     *
+     * @param request the request value.
+     */
     public Comparison run(BacktestRequest request) {
         if (request.startDate().isAfter(request.endDate())) throw new IllegalArgumentException("Start date must not follow end date.");
         Map<String, List<PriceBar>> available = datasets.get(request.datasetId()).prices();
@@ -89,9 +101,19 @@ public final class BacktestService {
             trainingSamples, result, baseline);
     }
 
-    /** Returns an integer setting or its default when absent. */
+    /**
+     * Returns an integer setting or its default when absent.
+     *
+     * @param value the value value.
+     * @param fallback the fallback value.
+     */
     private int or(Integer value, int fallback) { return value == null ? fallback : value; }
 
-    /** Returns a decimal setting or its default when absent. */
+    /**
+     * Returns a decimal setting or its default when absent.
+     *
+     * @param value the value value.
+     * @param fallback the fallback value.
+     */
     private double or(Double value, double fallback) { return value == null ? fallback : value; }
 }
