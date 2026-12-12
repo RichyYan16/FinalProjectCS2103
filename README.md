@@ -167,7 +167,7 @@ A major challenge was applying concepts learned in class to a complete program, 
 
 ## AI use
 
-We mainly used AI for checking over our work, since in retrospect, we were really ambitious with a project like this. We used AI to format this Readme for us, along with helping us brainstorm what specific things to include in the Readme. As far as the code, we primarily used AI to assist us with the routing between the front and backends, since we had never worked with Springboot previously, and learned that it was the best choice for a Java frontend. Aside from this, we used AI primarily to make sure we stayed on track with the project, essentially so that we wouldn't accidentally forget an important method down the line or go off track from our initial plan. Overall, we used AI to stay on track with the project and our documentation like the Readme. 
+We mainly used AI for checking over our work, since in retrospect, we were really ambitious with a project like this. We used AI to format this Readme for us, along with helping us brainstorm what specific things to include in the Readme. As far as the code, we primarily used AI to assist us with the routing between the front and backends, since we had never worked with Springboot previously, and learned that it was the best choice for a Java frontend. Aside from this, we used AI primarily to make sure we stayed on track with the project, essentially so that we wouldn't accidentally forget an important method down the line or go off track from our initial plan. Finally, we used it to help us write cohesive unit tests to make sure our methods worked as we wanted them to. Overall, we used AI to stay on track with the project and our documentation like the Readme. 
 
 ## External references
 
