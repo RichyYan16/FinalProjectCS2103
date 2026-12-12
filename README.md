@@ -1,15 +1,14 @@
 # Stock strategy backtester
 
-Spring Boot REST backend for importing historical stock prices and comparing trading strategies. Requires Java 17 or newer and Maven 3.6.3 or newer. 
+Spring Boot REST backend for importing historical stock prices and comparing trading strategies. Running the packaged application requires Java 17 or newer; Maven 3.6.3 or newer is only needed to rebuild it from source.
 
 ## Run
 
 ```sh
-mvn test
-mvn spring-boot:run
+java -jar target/final-project-1.0-SNAPSHOT.jar
 ```
 
-The API runs at `http://localhost:8080`. Build an executable jar with `mvn package`, then run `java -jar target/final-project-1.0-SNAPSHOT.jar`.
+The API runs at `http://localhost:8080`, and the browser interface is available at `http://localhost:8080/`. To rebuild the JAR from source, run `mvn clean package`.
 
 ## Deploy to Vercel
 
@@ -133,3 +132,46 @@ Validation errors return HTTP 400 with a Problem Detail JSON body. Missing datas
 JUnit covers queue order and iteration, heap ranking, indicator arithmetic, synthetic regression and regularization, CSV validation and deduplication, fees and cash constraints, next-open execution, first-day performance, future-data isolation, and multipart/API workflows for all three strategies.
 
 Sources are in the `cs2103` package. `DataCleaning` and `DataSampler` remain available as standalone utilities; API imports validate incoming data directly and do not depend on a local cleaned-data directory.
+
+## Final project design
+
+This project is a stock-strategy backtester with a browser interface and a Spring Boot API. The following map shows where the course requirements appear in the implementation:
+
+| Requirement | Example in this project |
+| --- | --- |
+| Class inheritance and abstract class | `TradingStrategy` is abstract; `BuyHold`, `MovingAverage`, and `MachineLearningStrategy` extend it. |
+| Interface | `PredictionModel` is implemented by `RidgeRegression`. |
+| Inner class | `LinkedQueue<T>.Node` is a private non-static inner class. |
+| Method overloading | `Backtester.run` and `Portfolio.rebalance` have overloaded forms. |
+| Method overriding | Strategy subclasses implement `getStrategyName` and `targetWeights`; `LinkedQueue` implements `iterator`. |
+| ArrayList or LinkedList | `MaxHeap` stores its heap elements in an `ArrayList`. |
+| Manually implemented queue or stack | `LinkedQueue<T>` implements FIFO enqueue/dequeue operations using linked nodes. |
+| Hash map | `DatasetStore` indexes datasets with a `ConcurrentHashMap`. |
+| Manually implemented tree or heap | `MaxHeap<T>` implements max-heap insertion and removal without using a library heap. |
+| Generic type | `LinkedQueue<T>` and `MaxHeap<T>` are generic data structures. |
+| Iterator | `LinkedQueue<T>` implements `Iterable<T>` and provides an iterator. |
+| Anonymous class or lambda | The project uses lambdas for collection operations and an anonymous iterator in `LinkedQueue`. |
+| GUI and event-driven programming | `src/main/resources/static/index.html` provides the browser UI; its JavaScript handles upload, selection, and backtest button events. |
+| JUnit test suite | `src/test/java/cs2103` tests core logic, data sampling, and API behavior. |
+
+The backend uses encapsulated model classes, validates imported data and request values, and translates common failures into HTTP error responses. Javadocs describe the Java types and members.
+
+## Challenges
+
+A major challenge was applying concepts learned in class to a complete program, while also learning additional technologies independently and integrating them into one working application.
+
+## Team contributions
+
+- **Richard:** data cleaning, moving-average strategy, ridge regression, max heap, and Spring Boot backend.
+- **Abhi:** buy-and-hold strategy, backtesting engine, and browser frontend.
+
+## AI use
+
+AI assistance was used to build the frontend and parts of the Spring Boot application.
+
+## External references
+
+- [Tablesaw](https://github.com/jtablesaw/tablesaw) — Java data-frame library used by the standalone data-cleaning and sampling utilities.
+- [Apache Commons CSV](https://commons.apache.org/proper/commons-csv/) — CSV parsing library used to read and validate uploaded price files.
+- [Spring Boot Reference](https://docs.spring.io/spring-boot/reference/) — reference for the web application and REST API framework.
+- [JUnit 5 User Guide](https://junit.org/junit5/docs/current/user-guide/) — reference for the project's automated Java tests.
